@@ -1,0 +1,5 @@
+{
+  "name": "CopecGen - Swiss Datasheet Creator",
+  "description": "A modern, parametric industrial datasheet generator adhering to Copec brand guidelines with Swiss design influence. Features JSON export/import and high-quality PDF printing.",
+  "requestFramePermissions": []
+}
