@@ -7,6 +7,7 @@ import { DatasheetData, StyleConfig, LayoutImage } from '../../types';
 import { PageHeader } from './PageHeader';
 import { PageFooter } from './PageFooter';
 import { DraggableImage } from '../DraggableImage';
+import { SpecificationsPreview } from './SpecificationsPreview';
 
 interface PageTwoProps {
     data: DatasheetData;
@@ -26,7 +27,6 @@ export const PageTwo: React.FC<PageTwoProps> = ({
 
     const {
         secondaryColor,
-        accentColor,
         fontFamilyHeadings,
         fontFamilyBody,
         baseFontSize,
@@ -97,40 +97,11 @@ export const PageTwo: React.FC<PageTwoProps> = ({
                     Especificaciones Técnicas Estándar
                 </h2>
 
-                <div className="grid grid-cols-1 gap-8">
-                    {data.specs.map((section) => (
-                        <div key={section.id} className="mb-2 break-inside-avoid">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div
-                                    className="h-8 w-1"
-                                    style={{ backgroundColor: accentColor }}
-                                />
-                                <h3
-                                    className="text-lg font-bold"
-                                    style={{ color: '#333', fontFamily: fontFamilyHeadings }}
-                                >
-                                    {section.title}
-                                </h3>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4 ml-4">
-                                {section.items.map((item) => (
-                                    <div key={item.id} className="border-b border-gray-100 pb-2">
-                                        <span
-                                            className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1"
-                                            style={{ color: secondaryColor }}
-                                        >
-                                            {item.label}
-                                        </span>
-                                        <span className="block text-gray-700 font-light">
-                                            {item.value}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                {/* New: Rich Specifications Preview */}
+                <SpecificationsPreview
+                    specs={data.specs}
+                    styleConfig={styleConfig}
+                />
 
                 {/* Optional secondary images grid */}
                 {data.secondaryImages.length > 0 && (

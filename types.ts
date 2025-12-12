@@ -20,16 +20,42 @@ export interface SpecItem {
   value: string;
 }
 
+// New: Stat/Metric for visual cards (e.g., tank volumes)
+export interface SpecStat {
+  id: string;
+  value: string;       // e.g., "10 m³"
+  label: string;       // e.g., "Aceites Nuevos"
+  sublabel?: string;   // e.g., "×4 unidades"
+  highlight?: boolean; // Make it stand out
+}
+
+// New: Rich content block for flexible specifications
+export interface SpecContentBlock {
+  id: string;
+  type: 'paragraph' | 'list' | 'stats' | 'subheading' | 'keyvalue';
+  // For paragraph and subheading
+  content?: string;
+  // For list type
+  items?: string[];
+  // For stats type (visual cards)
+  stats?: SpecStat[];
+  // For keyvalue type (label: value pairs)
+  keyValues?: { label: string; value: string }[];
+}
+
 export interface SpecSection {
   id: string;
   title: string;
-  items: SpecItem[];
+  icon?: string;                  // Icon identifier (optional)
+  items: SpecItem[];              // Legacy key-value pairs
+  blocks?: SpecContentBlock[];    // New: Rich content blocks
 }
 
 export interface DatasheetData {
   title: string;
   subtitle: string;
-  headerText: string; // New field
+  headerText: string; // Left header text
+  headerRightText: string; // Right header text (e.g., year)
   generalDescription: string;
   applications: string[];
   mainImage: DatasheetImage | null;

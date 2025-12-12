@@ -2,15 +2,15 @@
  * EditorPanel - Refactored
  * Main editor sidebar composed of modular subcomponents
  */
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { DatasheetData, StyleConfig } from '../types';
 import {
   DesignControls,
   ProductInfoEditor,
   ListItemsEditor,
-  SpecificationsEditor,
   ImageManager
 } from './editor';
+import { SpecificationsEditorV2 } from './editor/SpecificationsEditorV2';
 import { INITIAL_STYLE } from '../constants';
 import {
   PanelLeftClose,
@@ -30,6 +30,37 @@ interface EditorPanelProps {
 
 type SectionKey = 'design' | 'product' | 'applications' | 'features' | 'images' | 'specs';
 
+// Section wrapper component - defined OUTSIDE EditorPanel to prevent recreation on every render
+interface SectionProps {
+  id: SectionKey;
+  children: React.ReactNode;
+  isCollapsed: boolean;
+  onToggle: (id: SectionKey) => void;
+}
+
+const Section: React.FC<SectionProps> = React.memo(({ id, children, isCollapsed, onToggle }) => {
+  return (
+    <div className="border-b border-gray-100 last:border-b-0">
+      {!isCollapsed && (
+        <div className="p-5">
+          {children}
+        </div>
+      )}
+      {isCollapsed && (
+        <button
+          onClick={() => onToggle(id)}
+          className="w-full p-3 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-50 text-left flex items-center gap-2 transition-colors"
+        >
+          <ChevronDown size={14} />
+          Click to expand {id}
+        </button>
+      )}
+    </div>
+  );
+});
+
+Section.displayName = 'Section';
+
 export const EditorPanel: React.FC<EditorPanelProps> = ({
   data,
   styleConfig,
@@ -39,49 +70,25 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const [collapsedSections, setCollapsedSections] = useState<Set<SectionKey>>(new Set());
   const [isMinimized, setIsMinimized] = useState(false);
 
-  const toggleSection = (section: SectionKey) => {
-    const newCollapsed = new Set(collapsedSections);
-    if (newCollapsed.has(section)) {
-      newCollapsed.delete(section);
-    } else {
-      newCollapsed.add(section);
-    }
-    setCollapsedSections(newCollapsed);
-  };
+  const toggleSection = useCallback((section: SectionKey) => {
+    setCollapsedSections(prev => {
+      const newCollapsed = new Set(prev);
+      if (newCollapsed.has(section)) {
+        newCollapsed.delete(section);
+      } else {
+        newCollapsed.add(section);
+      }
+      return newCollapsed;
+    });
+  }, []);
 
-  const handleUpdateData = (updates: Partial<DatasheetData>) => {
+  const handleUpdateData = useCallback((updates: Partial<DatasheetData>) => {
     onUpdateData({ ...data, ...updates });
-  };
+  }, [data, onUpdateData]);
 
-  const handleUpdateStyle = (updates: Partial<StyleConfig>) => {
+  const handleUpdateStyle = useCallback((updates: Partial<StyleConfig>) => {
     onUpdateStyle({ ...styleConfig, ...updates });
-  };
-
-  // Section wrapper component
-  const Section: React.FC<{
-    id: SectionKey;
-    children: React.ReactNode;
-  }> = ({ id, children }) => {
-    const isCollapsed = collapsedSections.has(id);
-    return (
-      <div className="border-b border-gray-100 last:border-b-0">
-        {!isCollapsed && (
-          <div className="p-5">
-            {children}
-          </div>
-        )}
-        {isCollapsed && (
-          <button
-            onClick={() => toggleSection(id)}
-            className="w-full p-3 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-50 text-left flex items-center gap-2 transition-colors"
-          >
-            <ChevronDown size={14} />
-            Click to expand {id}
-          </button>
-        )}
-      </div>
-    );
-  };
+  }, [styleConfig, onUpdateStyle]);
 
   if (isMinimized) {
     return (
@@ -116,7 +123,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto custom-scroll">
         {/* Design Controls */}
-        <Section id="design">
+        <Section id="design" isCollapsed={collapsedSections.has('design')} onToggle={toggleSection}>
           <DesignControls
             styleConfig={styleConfig}
             onUpdateStyle={handleUpdateStyle}
@@ -125,7 +132,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         </Section>
 
         {/* Product Info */}
-        <Section id="product">
+        <Section id="product" isCollapsed={collapsedSections.has('product')} onToggle={toggleSection}>
           <ProductInfoEditor
             data={data}
             onUpdateData={handleUpdateData}
@@ -133,7 +140,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         </Section>
 
         {/* Applications */}
-        <Section id="applications">
+        <Section id="applications" isCollapsed={collapsedSections.has('applications')} onToggle={toggleSection}>
           <ListItemsEditor
             title="Applications"
             icon={<Crosshair size={16} className="text-blue-500" />}
@@ -155,7 +162,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         </Section>
 
         {/* Features */}
-        <Section id="features">
+        <Section id="features" isCollapsed={collapsedSections.has('features')} onToggle={toggleSection}>
           <ListItemsEditor
             title="Key Features"
             icon={<Star size={16} className="text-amber-500" />}
@@ -177,7 +184,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         </Section>
 
         {/* Images */}
-        <Section id="images">
+        <Section id="images" isCollapsed={collapsedSections.has('images')} onToggle={toggleSection}>
           <ImageManager
             data={data}
             onSetMainImage={(image) => handleUpdateData({ mainImage: image })}
@@ -190,42 +197,12 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           />
         </Section>
 
-        {/* Specifications */}
-        <Section id="specs">
-          <SpecificationsEditor
+        {/* Specifications - V2 with rich content blocks */}
+        <Section id="specs" isCollapsed={collapsedSections.has('specs')} onToggle={toggleSection}>
+          <SpecificationsEditorV2
             specs={data.specs}
             styleConfig={styleConfig}
-            onAddSection={() => handleUpdateData({
-              specs: [...data.specs, {
-                id: Date.now().toString(),
-                title: 'New Section',
-                items: []
-              }]
-            })}
-            onUpdateSectionTitle={(id, title) => handleUpdateData({
-              specs: data.specs.map(s => s.id === id ? { ...s, title } : s)
-            })}
-            onRemoveSection={(id) => handleUpdateData({
-              specs: data.specs.filter(s => s.id !== id)
-            })}
-            onAddItem={(sectionId) => handleUpdateData({
-              specs: data.specs.map(s => s.id === sectionId
-                ? { ...s, items: [...s.items, { id: Date.now().toString(), label: 'Feature', value: 'Value' }] }
-                : s
-              )
-            })}
-            onUpdateItem={(sectionId, itemId, field, value) => handleUpdateData({
-              specs: data.specs.map(s => s.id === sectionId
-                ? { ...s, items: s.items.map(i => i.id === itemId ? { ...i, [field]: value } : i) }
-                : s
-              )
-            })}
-            onRemoveItem={(sectionId, itemId) => handleUpdateData({
-              specs: data.specs.map(s => s.id === sectionId
-                ? { ...s, items: s.items.filter(i => i.id !== itemId) }
-                : s
-              )
-            })}
+            onUpdateSpecs={(specs) => handleUpdateData({ specs })}
           />
         </Section>
       </div>
