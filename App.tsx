@@ -5,17 +5,16 @@
  * Features:
  * - Modular editor with collapsible sections
  * - High-quality PDF export with html2canvas + jsPDF
- * - State persistence with Zustand
+ * - State persistence with Zustand (Local Storage)
  * - Import/Export JSON data
  */
-import React, { useState, useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { EditorPanel } from './components/EditorPanel';
 import { PageDesignEditor } from './components/editor/PageDesignEditor';
 import { DocumentPreview, DocumentPreviewHandle } from './components/DocumentPreview';
 import { ExportModal } from './components/common';
-import { DatasheetData, StyleConfig } from './types';
-import { INITIAL_DATA, INITIAL_STYLE } from './constants';
 import { downloadPdf, PdfExportOptions } from './lib/pdfExporter';
+import { useDatasheetStore } from './hooks/useDatasheetStore';
 import {
   FileDown,
   Download,
@@ -30,8 +29,18 @@ import {
 } from 'lucide-react';
 
 const App: React.FC = () => {
-  const [data, setData] = useState<DatasheetData>(INITIAL_DATA);
-  const [styleConfig, setStyleConfig] = useState<StyleConfig>(INITIAL_STYLE);
+  // Use global store for state and actions
+  const {
+    data,
+    styleConfig,
+    setData,
+    setStyleConfig,
+    importFromJson,
+    exportToJson,
+    resetData,
+    resetStyleConfig
+  } = useDatasheetStore();
+
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [zoom, setZoom] = useState(100);
 
@@ -62,12 +71,15 @@ const App: React.FC = () => {
 
   // JSON Export
   const handleExportJson = () => {
-    const dataStr = JSON.stringify({ data, styleConfig }, null, 2);
+    const exportData = exportToJson();
+    const dataStr = JSON.stringify(exportData, null, 2);
     const blob = new Blob([dataStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `datasheet-${data.title.replace(/\s+/g, '-').toLowerCase()}.json`;
+    // Format filename safely
+    const safeTitle = (data.title || 'untitled').replace(/[^a-z0-9]/gi, '-').toLowerCase();
+    link.download = `datasheet-${safeTitle}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -84,8 +96,7 @@ const App: React.FC = () => {
       try {
         const json = JSON.parse(event.target?.result as string);
         if (json.data && json.styleConfig) {
-          setData(json.data);
-          setStyleConfig(json.styleConfig);
+          importFromJson(json);
         } else {
           alert('Invalid JSON format. Expected {data, styleConfig}');
         }
@@ -96,7 +107,7 @@ const App: React.FC = () => {
     };
     reader.readAsText(file);
 
-    // Reset input
+    // Reset input so same file can be selected again
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -105,8 +116,8 @@ const App: React.FC = () => {
   // Reset all data
   const handleReset = () => {
     if (confirm('Reset all data to defaults? This cannot be undone.')) {
-      setData(INITIAL_DATA);
-      setStyleConfig(INITIAL_STYLE);
+      resetData();
+      resetStyleConfig();
     }
   };
 
